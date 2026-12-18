@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Scope Replay compares a renovation quote, approved changes and final invoice, and shows what still needs explaining.">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+<title>Scope Replay — See what changed before you pay</title>
+</head>
+<body>
+<a class="skip" href="#workbench">Skip to the workbench</a>
+<header class="top shell"><a class="brand" href="./" aria-label="Scope Replay home"><img src="./mark.svg" alt="" width="37" height="37"><span>Scope <span class="brand-accent">Replay</span></span></a><a class="plain-link" href="#how">How it works <svg class="arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7"/></svg></a></header>
+<main>
+<section class="hero shell" aria-labelledby="title">
+ <div class="hero-copy"><p class="kicker"><span></span> Renovation cost review</p>
+ <h1 id="title">The bill changed.<br><em>See why.</em></h1>
+ <p class="lede">Compare the original quote, approved changes, and final invoice. See what adds up and what still needs a conversation.</p>
+ <div class="hero-actions"><a href="#workbench" class="button primary" id="open-workbench">Open porch demo <svg class="arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 4l8 8M5 12h7V5"/></svg></a><button class="button soft" id="new-job" type="button">Start a job</button></div>
+ <p class="privacy"><span aria-hidden="true">◈</span> No account. No uploads. Your work stays in this browser.</p></div>
+ <figure class="receipt" aria-labelledby="receipt-title">
+  <figcaption><span>THE PORCH PROJECT</span><span class="receipt-tag">Sample job</span></figcaption>
+  <p class="paper-title" id="receipt-title">Where the extra $640 went</p>
+  <div class="paper-copy"><span>Original quote</span><strong data-demo-total="quote">—</strong></div>
+  <div class="paper-copy"><span><mark class="swatch green"></mark>Approved changes</span><strong data-demo-total="approved">—</strong></div>
+  <div class="paper-copy"><span><mark class="swatch yellow"></mark>Needs checking</span><strong data-demo-total="unapproved">—</strong></div>
+  <div class="paper-total"><span>Final invoice</span><strong data-demo-total="invoice">—</strong></div>
+  <p class="paper-note">01 / QUOTE <span>02 / APPROVALS</span> 03 / INVOICE</p>
+ </figure>
+</section>
+
+<section class="workbench shell" id="workbench" tabindex="-1" aria-labelledby="job-title">
+ <div class="work-head"><div><p class="kicker"><span></span> Reconciliation workbench</p><h2 id="job-title">Porch renovation</h2><p id="job-caption">The sample project is fictional. Open a line to see its document references.</p></div>
+ <div class="work-actions"><button class="button soft" id="rename" type="button">Rename</button><button class="button soft" id="backup" type="button">Backup</button><button class="button soft" id="restore" type="button">Import backup</button><input id="backup-file" type="file" accept=".json,application/json" hidden></div></div>
+ <p class="save-note" id="local-state">Changes save on this device.</p>
+ <div id="workspace-error" class="alert" hidden role="alert"></div>
+ <div class="numbers" id="numbers" aria-label="Project totals"></div>
+ <div class="review">
+  <div class="review-head"><div><h3 id="review-title">Line-by-line review</h3><p id="review-subtitle">Compare the same scope across all three documents.</p></div><button class="button primary small" id="add-line" type="button">+ Add line</button></div>
+  <div class="controls"><div class="filters" role="group" aria-label="Filter lines"><button type="button" data-filter="all" aria-pressed="true">All lines</button><button type="button" data-filter="review" aria-pressed="false">Needs review</button><button type="button" data-filter="match" aria-pressed="false">Matched</button></div>
+  <label class="search"><span class="visually-hidden">Search lines</span><input id="search" type="search" maxlength="120" placeholder="Find a line…"></label></div>
+  <p class="visually-hidden" id="filter-result" role="status"></p>
+  <div id="lines"></div>
+  <div class="review-bottom"><p>Positive differences are over the expected amount. Credits stay visible, even when they offset a charge.</p><button id="export" class="button soft small" type="button">Download CSV <svg class="arrow" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 3v10m-4-4 4 4 4-4"/></svg></button></div>
+ </div>
+ <p class="work-note">For reviewing documents, not deciding whether a charge is owed. Confirm any difference against your records before acting.</p>
+</section>
+
+<section class="how shell" id="how" aria-labelledby="how-title">
+ <p class="kicker"><span></span> One clean workflow</p><h2 id="how-title">Three records.<br>One clear explanation.</h2>
+ <ol><li><span>01</span><h3>Line up the scope</h3><p>Add one line per item and enter the quoted, approved change, and invoiced amounts. Use zero when an amount doesn’t apply.</p></li><li><span>02</span><h3>Follow the difference</h3><p>Expected = quote + approved change. Add page or line references so you can trace a discrepancy back to the paperwork.</p></li><li><span>03</span><h3>Take it to the conversation</h3><p>Download a CSV for review or save a JSON backup to reopen the job later. Your original files never leave your hands.</p></li></ol>
+</section>
+</main>
+<footer class="shell footer"><a class="brand" href="./"><img src="./mark.svg" width="29" height="29" alt=""> Scope Replay</a><span>Built by <a href="https://justinraypalmer.com/">Justin Palmer</a></span><div><button class="text-button" id="reset-demo" type="button">Reload sample</button> <span aria-hidden="true">·</span> <a href="https://github.com/JustinPsHub/scope-replay">Source</a></div></footer>
+<noscript><p class="shell alert">Scope Replay needs JavaScript to compare numbers and save jobs locally.</p></noscript>
+<dialog id="line-dialog" aria-labelledby="line-heading">
+ <form id="line-form" novalidate>
+ <div class="dialog-head"><div><p class="kicker"><span></span> Project line</p><h2 id="line-heading">Add line</h2></div><button class="icon" type="button" data-close aria-label="Close line editor">×</button></div>
+ <label>Scope item<input name="label" maxlength="120" required placeholder="e.g. Stair tread upgrade"></label>
+ <div class="edit-cols">
+ <label>Original quote ($)<input name="quote" inputmode="decimal" maxlength="24" required value="0.00"></label>
+ <label>Approved change ($)<input name="approved" inputmode="decimal" maxlength="24" required value="0.00"></label>
+ <label>Final invoice ($)<input name="invoice" inputmode="decimal" maxlength="24" required value="0.00"></label>
+ </div>
+ <p class="hint">A negative approved change reduces the expected amount. Use a minus for an invoice credit. USD only.</p>
+ <details class="source-editor"><summary>Document references <span>Optional</span></summary><div>
+ <label>Quote reference<input name="quoteRef" maxlength="240" placeholder="e.g. Quote, page 2, line 4"></label>
+ <label>Approval reference<input name="approvedRef" maxlength="240" placeholder="e.g. Change order 01, item 2"></label>
+ <label>Invoice reference<input name="invoiceRef" maxlength="240" placeholder="e.g. Invoice, page 1, line 5"></label>
+ </div></details>
+ <p id="line-error" class="alert" role="alert" hidden></p>
+ <div class="dialog-actions"><button class="button soft" type="button" data-close>Cancel</button><button class="button primary" type="submit">Save line</button></div>
+ </form>
+</dialog>
+<dialog id="project-dialog" aria-labelledby="project-heading">
+ <form id="project-form">
+ <div class="dialog-head"><div><p class="kicker"><span></span> Your workbench</p><h2 id="project-heading">Start a job</h2></div><button class="icon" type="button" data-close aria-label="Close project dialog">×</button></div>
+ <p id="project-message"></p>
+ <label id="name-wrap">Project name<input name="title" required maxlength="100" placeholder="e.g. Front porch"></label>
+ <div class="dialog-actions"><button class="button soft" type="button" data-close>Cancel</button><button class="button primary" id="project-next" type="submit">Start job</button></div>
+ </form>
+</dialog>
+<p class="status" id="status" hidden role="status"></p>
+</body>
+</html>
