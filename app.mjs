@@ -1,9 +1,12 @@
 import {demo,reconcile,parseMoney,formatMoney,exportCsv,validateRows,MAX_ROWS} from './engine.mjs';
+import {createWorkspaceStorage} from './workspace-storage.mjs';
 
 const $=id=>document.getElementById(id);
 const key='scope-replay:workspace:v1';
+const storage=createWorkspaceStorage(()=>window.localStorage,key,navigator.locks);
 const sample=()=>({name:'Porch renovation',sample:true,rows:validateRows(demo)});
 const refs=[['Original quote','quoteRef'],['Approved change','approvedRef'],['Final invoice','invoiceRef']];
+let saving=false;
 let workspace=sample(),filter='all',query='',editId=null,action='',staged=null,toastTimer,persistence=true,expanded=new Set(),result=null;
 function make(tag,text,classes){
  const el=document.createElement(tag);
@@ -21,19 +24,28 @@ function decode(value){
  if(rows.some(row=>row.label.length>120))throw new RangeError('Line descriptions must be at most 120 characters.');
  return {name,sample:value.sample,rows};
 }
-const pack=()=>({type:'scope-replay',version:1,currency:'USD',...workspace});
+const pack=(value=workspace)=>({type:'scope-replay',version:1,currency:'USD',...value});
 function alert(message=''){
  const e=$('workspace-error');e.hidden=!message;e.textContent=message;
 }
-try{
- const raw=localStorage.getItem(key);
- if(raw){
-  try{workspace=decode(JSON.parse(raw));}catch{alert('The saved workspace couldn’t be read. A clean demo is open instead.');}
+const raw=storage.load();
+persistence=storage.available;
+if(raw){
+ try{workspace=decode(JSON.parse(raw));}catch{alert('The saved workspace couldn’t be read. A clean demo is open instead.');}
+}
+const updatedMessage='A newer version was saved in another tab. This change was not saved. Copy any unsaved text, then reload this page before trying again.';
+addEventListener('storage',e=>{
+ if((e.key===key&&storage.wasChanged(e.newValue))||(e.key===null&&storage.wasChanged(null))){
+  alert('Another tab changed the saved project. Reload to review the latest version before editing here.');
  }
-}catch{persistence=false;}
-function persist(){
- try{localStorage.setItem(key,JSON.stringify(pack()));persistence=true;}
- catch{persistence=false;}
+});
+async function persist(next){
+ const result=await storage.save(JSON.stringify(pack(next)));
+ if(result!=='conflict'){
+  workspace=next;
+  persistence=result==='saved';
+ }
+ return result;
 }
 function announce(message){
  const e=$('status');clearTimeout(toastTimer);e.hidden=false;e.textContent=message;
@@ -43,7 +55,7 @@ function amt(n){return formatMoney(n);}
 function signed(n){return n>0?'+'+amt(n):amt(n);}
 function decimal(n){return (n<0?'-':'')+Math.floor(Math.abs(n)/100)+'.'+String(Math.abs(n)%100).padStart(2,'0');}
 function numbers(t){
- const verdict=t.mismatchCount===0?'All lines match their expected amounts':t.mismatchCount+' '+(t.mismatchCount===1?'line':'lines')+' to review';
+ const verdict=!workspace.rows.length?'Add a line to start comparing':t.mismatchCount===0?'All lines match their expected amounts':t.mismatchCount+' '+(t.mismatchCount===1?'line':'lines')+' to review';
  const parts=[['Original quote',amt(t.quote),'Before approved changes'],['Expected total',amt(t.expected),signed(t.approved)+' in approved changes'],['Final invoice',amt(t.invoice),signed(t.delta)+' vs. the original quote'],['Net difference',signed(t.unapproved),verdict]];
  const tray=$('numbers');tray.replaceChildren();
  for(const [i,[title,value,note]] of parts.entries()){
@@ -119,8 +131,8 @@ function missingOrInvalid(k,message){
  $('line-error').textContent=message;$('line-error').hidden=false;
 }
 $('line-form').addEventListener('input',e=>{e.target.removeAttribute('aria-invalid');$('line-error').hidden=true;});
-$('line-form').addEventListener('submit',e=>{
- e.preventDefault();const f=e.currentTarget;
+$('line-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(saving)return;const f=e.currentTarget;
  const label=field(f,'label').value.trim();
  if(!label||label.length>120)return missingOrInvalid('label','Enter a line description, up to 120 characters.');
  const entered={id:editId??globalThis.crypto?.randomUUID?.()??('line-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),label};
@@ -131,13 +143,18 @@ $('line-form').addEventListener('submit',e=>{
  if(entered.quote<0)return missingOrInvalid('quote','The original quote cannot be negative. Put credits in the change or invoice field.');
  if(entered.quote+entered.approved<0)return missingOrInvalid('approved','The approved change cannot reduce the expected amount below zero.');
  for(const [,k] of refs)entered[k]=field(f,k).value;
- try{workspace.rows=validateRows(editId?workspace.rows.map(x=>x.id===editId?entered:x):[...workspace.rows,entered]);}
+ let next;
+ try{next={...workspace,rows:validateRows(editId?workspace.rows.map(x=>x.id===editId?entered:x):[...workspace.rows,entered])};}
  catch(err){return missingOrInvalid(null,err.message);}
- persist();expanded.add(entered.id);filter='all';query='';$('search').value='';
+ saving=true;
+ const saved=await persist(next);
+ saving=false;
+ if(saved==='conflict')return missingOrInvalid(null,updatedMessage);
+ expanded.add(entered.id);filter='all';query='';$('search').value='';
  $('line-dialog').close();render({focusRow:entered.id});announce(editId?'Line updated.':'Line added.');
 });
 function openProject(next,data=null){
- action=next;staged=data;const d=$('project-dialog'), f=$('project-form');f.reset();
+ action=next;staged=data;$('project-error').hidden=true;const d=$('project-dialog'), f=$('project-form');f.reset();
  const named=next==='new'||next==='rename';
  const labels={new:'Start a job',rename:'Rename project',demo:'Reload the sample?',import:'Restore this backup?',remove:'Remove this line?'};
  const prompts={new:'Start with an empty workbench. This replaces the open project. Back it up first if you want to keep it.',rename:'Pick a name that will be easy to recognize in your backups.',demo:'This replaces the open project with the fictional porch sample. Back it up first to keep your work.',import:'Restore “'+(data?.name??'')+'” and replace the open project. Back up the current job first if you need both.',remove:'Remove “'+(data?.label??'')+'” from this job? The totals will be recalculated.'};
@@ -146,19 +163,26 @@ function openProject(next,data=null){
  $('project-next').textContent={new:'Start job',rename:'Save name',demo:'Reload sample',import:'Restore backup',remove:'Remove line'}[next];
  d.showModal();(named?input: f.querySelector('.dialog-actions [data-close]')).focus();
 }
-$('project-form').addEventListener('submit',e=>{
- e.preventDefault();const f=e.currentTarget;const next=action;
+$('project-form').addEventListener('submit',async e=>{
+ e.preventDefault();if(saving)return;const f=e.currentTarget;const next=action;let candidate;
  if(next==='new'||next==='rename'){
   const name=field(f,'title');let n;
   try{n=projectName(name.value);}catch(err){name.setCustomValidity(err.message);name.reportValidity();return;}
-  if(next==='rename')workspace={...workspace,name:n};
-  else workspace={name:n,sample:false,rows:[]};
- }else if(next==='demo')workspace=sample();
- else if(next==='import')workspace=staged;
- else if(next==='remove'){workspace.rows=workspace.rows.filter(row=>row.id!==staged.id);expanded.delete(staged.id);}
+  if(next==='rename')candidate={...workspace,name:n};
+  else candidate={name:n,sample:false,rows:[]};
+ }else if(next==='demo')candidate=sample();
+ else if(next==='import')candidate=staged;
+ else if(next==='remove')candidate={...workspace,rows:workspace.rows.filter(row=>row.id!==staged.id)};
  else return;
+ saving=true;
+ const saved=await persist(candidate);
+ saving=false;
+ if(saved==='conflict'){
+  const err=$('project-error');err.textContent=updatedMessage;err.hidden=false;return;
+ }
+ if(next==='remove')expanded.delete(staged.id);
  if(['new','demo','import'].includes(next)){filter='all';query='';$('search').value='';expanded.clear();}
- $('project-dialog').close();alert();persist();render();
+ $('project-dialog').close();alert();render();
  if(next==='new'){location.hash='workbench';$('workbench').focus({preventScroll:true});}
  if(next==='remove')$('add-line').focus({preventScroll:true});
  announce({new:'New project started.',rename:'Project renamed.',demo:'Sample restored.',import:'Backup restored.',remove:'Line removed.'}[next]);

@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 const files=new Map([
  ['/',['index.html','text/html']],['/index.html',['index.html','text/html']],
  ['/app.mjs',['app.mjs','text/javascript']],['/engine.mjs',['engine.mjs','text/javascript']],
+ ['/workspace-storage.mjs',['workspace-storage.mjs','text/javascript']],
  ['/style.css',['style.css','text/css']],['/mark.svg',['mark.svg','image/svg+xml']]
 ]);
 const requested=process.argv[2]??'8080';

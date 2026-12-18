@@ -8,7 +8,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./app.mjs?v=2"></script>
 <title>Scope Replay — See what changed before you pay</title>
 </head>
 <body>
@@ -51,7 +51,7 @@
 
 <section class="how shell" id="how" aria-labelledby="how-title">
  <p class="kicker"><span></span> One clean workflow</p><h2 id="how-title">Three records.<br>One clear explanation.</h2>
- <ol><li><span>01</span><h3>Line up the scope</h3><p>Add one line per item and enter the quoted, approved change, and invoiced amounts. Use zero when an amount doesn’t apply.</p></li><li><span>02</span><h3>Follow the difference</h3><p>Expected = quote + approved change. Add page or line references so you can trace a discrepancy back to the paperwork.</p></li><li><span>03</span><h3>Take it to the conversation</h3><p>Download a CSV for review or save a JSON backup to reopen the job later. Your original files never leave your hands.</p></li></ol>
+ <ol><li><span>01</span><h3>Line up the scope</h3><p>Add one line per item and enter the quoted, approved change, and invoiced amounts. Use the gross invoice total before payments. Enter zero when an amount doesn’t apply.</p></li><li><span>02</span><h3>Follow the difference</h3><p>Expected = quote + approved change. Add page or line references so you can trace a discrepancy back to the paperwork.</p></li><li><span>03</span><h3>Take it to the conversation</h3><p>Download a CSV for review or save a JSON backup to reopen the job later. Your original files never leave your hands.</p></li></ol>
 </section>
 </main>
 <footer class="shell footer"><a class="brand" href="./"><img src="./mark.svg" width="29" height="29" alt=""> Scope Replay</a><span>Built by <a href="https://justinraypalmer.com/">Justin Palmer</a></span><div><button class="text-button" id="reset-demo" type="button">Reload sample</button> <span aria-hidden="true">·</span> <a href="https://github.com/JustinPsHub/scope-replay">Source</a></div></footer>
@@ -63,9 +63,9 @@
  <div class="edit-cols">
  <label>Original quote ($)<input name="quote" inputmode="decimal" maxlength="24" required value="0.00"></label>
  <label>Approved change ($)<input name="approved" inputmode="decimal" maxlength="24" required value="0.00"></label>
- <label>Final invoice ($)<input name="invoice" inputmode="decimal" maxlength="24" required value="0.00"></label>
+ <label>Final invoice total ($)<input name="invoice" inputmode="decimal" maxlength="24" required value="0.00"></label>
  </div>
- <p class="hint">A negative approved change reduces the expected amount. Use a minus for an invoice credit. USD only.</p>
+ <p class="hint">Use total charges before deposits or previous payments, not the remaining balance due. A negative approved change reduces the expected amount. Use a minus for an invoice credit. USD only.</p>
  <details class="source-editor"><summary>Document references <span>Optional</span></summary><div>
  <label>Quote reference<input name="quoteRef" maxlength="240" placeholder="e.g. Quote, page 2, line 4"></label>
  <label>Approval reference<input name="approvedRef" maxlength="240" placeholder="e.g. Change order 01, item 2"></label>
@@ -80,6 +80,7 @@
  <div class="dialog-head"><div><p class="kicker"><span></span> Your workbench</p><h2 id="project-heading">Start a job</h2></div><button class="icon" type="button" data-close aria-label="Close project dialog">×</button></div>
  <p id="project-message"></p>
  <label id="name-wrap">Project name<input name="title" required maxlength="100" placeholder="e.g. Front porch"></label>
+ <p id="project-error" class="alert" role="alert" hidden></p>
  <div class="dialog-actions"><button class="button soft" type="button" data-close>Cancel</button><button class="button primary" id="project-next" type="submit">Start job</button></div>
  </form>
 </dialog>
